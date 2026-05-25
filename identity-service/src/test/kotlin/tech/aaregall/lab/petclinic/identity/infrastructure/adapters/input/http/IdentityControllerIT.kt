@@ -199,7 +199,39 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                     "last_name", equalTo(identity.lastName),
                     "contact_details", notNullValue(),
                     "contact_details.email", equalTo(contactDetails.email),
-                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber)
+                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber),
+                    "contact_details.address", nullValue()
+                )
+            }
+        }
+
+        @Test
+        fun `Should return OK with ContactDetails and address when Identity has address`() {
+            val identity = createIdentityInputPort.createIdentity(CreateIdentityCommand(firstName = "Baz", lastName = "Qux"))
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identity.id, email = "baz.qux@test.com", phoneNumber = "987 654 321",
+                    address = tech.aaregall.lab.petclinic.identity.domain.model.Address(
+                        streetLine1 = "456 Oak Ave", city = "Madrid", stateProvince = "Madrid", postalCode = "28001", country = "Spain"
+                    )
+                )
+            )
+
+            Given {
+                pathParam("id", identity.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details.address", notNullValue(),
+                    "contact_details.address.street_line_1", equalTo("456 Oak Ave"),
+                    "contact_details.address.city", equalTo("Madrid"),
+                    "contact_details.address.state_province", equalTo("Madrid"),
+                    "contact_details.address.postal_code", equalTo("28001"),
+                    "contact_details.address.country", equalTo("Spain")
                 )
             }
         }
@@ -411,6 +443,111 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                 patch("/api/identities/{id}/contact-details")
             } Then {
                 statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content when Contact Details are updated with address`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("Jane", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "jane.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "street_line_1": "123 Main St",
+                            "street_line_2": "Apt 4",
+                            "city": "Barcelona",
+                            "state_province": "Catalonia",
+                            "postal_code": "08001",
+                            "country": "Spain"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content when Contact Details are updated with null address`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("Bob", "Smith")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "bob.smith@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": null
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return Bad Request when address has blank city`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("Eve", "Adams")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "eve@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "city": "",
+                            "country": "Spain"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.BAD_REQUEST.code)
+            }
+        }
+
+        @Test
+        fun `Should return Bad Request when address has blank country`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("Frank", "Brown")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "frank@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "city": "Barcelona",
+                            "country": ""
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.BAD_REQUEST.code)
             }
         }
 

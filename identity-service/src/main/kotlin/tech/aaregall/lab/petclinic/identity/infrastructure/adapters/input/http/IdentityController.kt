@@ -26,6 +26,7 @@ import tech.aaregall.lab.petclinic.identity.application.ports.input.RevokeRoleFr
 import tech.aaregall.lab.petclinic.identity.application.ports.input.RevokeRoleFromIdentityInputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsCommand
 import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsInputPort
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.IdentityId
 import tech.aaregall.lab.petclinic.identity.domain.model.RoleId
 import tech.aaregall.lab.petclinic.identity.infrastructure.adapters.input.http.dto.request.AssignRoleToIdentityRequest
@@ -63,7 +64,17 @@ private open class IdentityController(
             UpdateIdentityContactDetailsCommand(
                 IdentityId.of(id),
                 updateIdentityContactDetailsRequest.email,
-                updateIdentityContactDetailsRequest.phoneNumber
+                updateIdentityContactDetailsRequest.phoneNumber,
+                updateIdentityContactDetailsRequest.address?.let {
+                    Address(
+                        streetLine1 = it.streetLine1,
+                        streetLine2 = it.streetLine2,
+                        city = it.city,
+                        stateProvince = it.stateProvince,
+                        postalCode = it.postalCode,
+                        country = it.country
+                    )
+                }
             )
         )
     }

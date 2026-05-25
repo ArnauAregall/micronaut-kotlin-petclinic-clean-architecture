@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import tech.aaregall.lab.petclinic.identity.application.ports.output.ContactDetailsOutputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.output.IdentityOutputPort
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.ContactDetails
 import tech.aaregall.lab.petclinic.identity.domain.model.Identity
 import tech.aaregall.lab.petclinic.identity.domain.model.IdentityId
@@ -94,6 +95,82 @@ internal class ContactDetailsPersistenceAdapterIT(
                 assertThat(resultSet.getInt("test_count")).isEqualTo(1)
             }
 
+        }
+
+        @Test
+        fun `Should persist address when provided`() {
+            val identity = identityOutputPort.createIdentity(Identity(id = IdentityId.create(), firstName = "Alice", lastName = "Smith"))
+            val address = Address(streetLine1 = "123 Main St", streetLine2 = "Apt 4", city = "Barcelona", stateProvince = "Catalonia", postalCode = "08001", country = "Spain")
+            val contactDetails = ContactDetails(email = "alice@test.com", phoneNumber = "111 222 333", address = address)
+
+            val result = contactDetailsOutputPort.updateIdentityContactDetails(identity, contactDetails)
+
+            assertThat(result.address).isEqualTo(address)
+
+            jdbc.execute { conn ->
+                val resultSet = conn.prepareStatement(
+                    """
+                        select street_line_1, street_line_2, city, state_province, postal_code, country
+                        from contact_details
+                        where identity_id = '${identity.id}'
+                    """.trimIndent()
+                ).executeQuery()
+
+                resultSet.next()
+
+                assertThat(resultSet.getString("street_line_1")).isEqualTo("123 Main St")
+                assertThat(resultSet.getString("street_line_2")).isEqualTo("Apt 4")
+                assertThat(resultSet.getString("city")).isEqualTo("Barcelona")
+                assertThat(resultSet.getString("state_province")).isEqualTo("Catalonia")
+                assertThat(resultSet.getString("postal_code")).isEqualTo("08001")
+                assertThat(resultSet.getString("country")).isEqualTo("Spain")
+            }
+        }
+
+        @Test
+        fun `Should update address when existing`() {
+            val identity = identityOutputPort.createIdentity(Identity(id = IdentityId.create(), firstName = "Bob", lastName = "Jones"))
+            val initialAddress = Address(city = "Madrid", country = "Spain")
+            contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                ContactDetails(email = "bob@test.com", phoneNumber = "111 222 333", address = initialAddress)
+            )
+
+            val newAddress = Address(streetLine1 = "456 New Ave", city = "London", country = "UK")
+            val result = contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                ContactDetails(email = "bob@test.com", phoneNumber = "111 222 333", address = newAddress)
+            )
+
+            assertThat(result.address).isEqualTo(newAddress)
+        }
+
+        @Test
+        fun `Should clear address when null`() {
+            val identity = identityOutputPort.createIdentity(Identity(id = IdentityId.create(), firstName = "Carol", lastName = "White"))
+            val address = Address(city = "Paris", country = "France")
+            contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                ContactDetails(email = "carol@test.com", phoneNumber = "111 222 333", address = address)
+            )
+
+            val result = contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                ContactDetails(email = "carol@test.com", phoneNumber = "111 222 333", address = null)
+            )
+
+            assertThat(result.address).isNull()
+
+            jdbc.execute { conn ->
+                val resultSet = conn.prepareStatement(
+                    """
+                        select city, country
+                        from contact_details
+                        where identity_id = '${identity.id}'
+                    """.trimIndent()
+                ).executeQuery()
+
+                resultSet.next()
+
+                assertThat(resultSet.getString("city")).isNull()
+                assertThat(resultSet.getString("country")).isNull()
+            }
         }
 
     }

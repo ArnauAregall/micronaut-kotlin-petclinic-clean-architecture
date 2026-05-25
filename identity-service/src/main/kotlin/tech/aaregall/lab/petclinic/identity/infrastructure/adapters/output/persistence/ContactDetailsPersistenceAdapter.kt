@@ -31,6 +31,12 @@ internal class ContactDetailsPersistenceAdapter(
     private fun updateContactDetails(jpaEntity: ContactDetailsJpaEntity, contactDetails: ContactDetails): ContactDetailsJpaEntity {
         jpaEntity.email = contactDetails.email
         jpaEntity.phoneNumber = contactDetails.phoneNumber
+        jpaEntity.streetLine1 = contactDetails.address?.streetLine1
+        jpaEntity.streetLine2 = contactDetails.address?.streetLine2
+        jpaEntity.city = contactDetails.address?.city
+        jpaEntity.stateProvince = contactDetails.address?.stateProvince
+        jpaEntity.postalCode = contactDetails.address?.postalCode
+        jpaEntity.country = contactDetails.address?.country
         return contactDetailsJpaRepository.update(jpaEntity)
     }
 
