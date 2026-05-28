@@ -21,7 +21,8 @@ internal class UpdateIdentityContactDetailsUseCase(
             identity,
             ContactDetails(
                 updateIdentityContactDetailsCommand.email,
-                updateIdentityContactDetailsCommand.phoneNumber
+                updateIdentityContactDetailsCommand.phoneNumber,
+                updateIdentityContactDetailsCommand.address
             )
         )
     }

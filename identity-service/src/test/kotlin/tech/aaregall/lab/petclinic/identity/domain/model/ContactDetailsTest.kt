@@ -1,5 +1,6 @@
 package tech.aaregall.lab.petclinic.identity.domain.model
 
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.Test
 
@@ -9,6 +10,18 @@ internal class ContactDetailsTest {
     fun `Should create ContactDetails with not blank email and phone number`() {
         assertThatCode { ContactDetails(email = "test@test.com", phoneNumber = "123 456 789") }
             .doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `Should create ContactDetails with address`() {
+        assertThatCode { ContactDetails(email = "test@test.com", phoneNumber = "123 456 789", address = Address(street = "123 Main St", city = "Springfield", state = "IL", postalCode = "62701", country = "US")) }
+            .doesNotThrowAnyException()
+    }
+
+    @Test
+    fun `Should create ContactDetails without address`() {
+        val contactDetails = ContactDetails(email = "test@test.com", phoneNumber = "123 456 789", address = null)
+        assertThat(contactDetails.address).isNull()
     }
 
     @Test

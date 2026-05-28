@@ -24,6 +24,21 @@ internal class ContactDetailsJpaEntity(
     @Column(name = "phone_number")
     var phoneNumber: String,
 
+    @Column(name = "street")
+    var street: String? = null,
+
+    @Column(name = "city")
+    var city: String? = null,
+
+    @Column(name = "state")
+    var state: String? = null,
+
+    @Column(name = "postal_code")
+    var postalCode: String? = null,
+
+    @Column(name = "country")
+    var country: String? = null,
+
     @NotNull
     @Column(name = "created_by")
     internal var createdBy: UUID = SYSTEM_ACCOUNT_AUDIT_ID,

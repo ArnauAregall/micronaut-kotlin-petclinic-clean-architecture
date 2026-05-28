@@ -15,6 +15,7 @@ import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdenti
 import tech.aaregall.lab.petclinic.identity.application.ports.output.ContactDetailsOutputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.output.IdentityOutputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.usecase.UpdateIdentityContactDetailsUseCase
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.ContactDetails
 import tech.aaregall.lab.petclinic.identity.domain.model.Identity
 import tech.aaregall.lab.petclinic.identity.domain.model.IdentityId
@@ -62,6 +63,37 @@ internal class UpdateIdentityContactDetailsUseCaseTest {
             verify {
                 contactDetailsOutputPort.updateIdentityContactDetails(identity,
                     ContactDetails(email = "foo.bar@test.com", phoneNumber = "123 456 789")
+                )
+            }
+        }
+
+        @Test
+        fun `Calls ContactDetailsOutputPort with address when Identity exists`() {
+            val identityId = IdentityId.create()
+            val identity = Identity(id = identityId, firstName = "Foo", lastName = "Bar")
+            val address = Address(street = "123 Main St", city = "Springfield", state = "IL", postalCode = "62701", country = "US")
+
+            every { identityOutputPort.loadIdentityById(identityId) } answers { identity }
+            every {
+                contactDetailsOutputPort.updateIdentityContactDetails(
+                    eq(identity),
+                    any(ContactDetails::class)
+                )
+            } answers { it.invocation.args.last() as ContactDetails }
+
+            val result = useCase.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identityId, email = "foo.bar@test.com", phoneNumber = "123 456 789", address = address
+                )
+            )
+
+            assertThat(result)
+                .isNotNull
+            assertThat(result.address).isEqualTo(address)
+
+            verify {
+                contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                    ContactDetails(email = "foo.bar@test.com", phoneNumber = "123 456 789", address = address)
                 )
             }
         }
