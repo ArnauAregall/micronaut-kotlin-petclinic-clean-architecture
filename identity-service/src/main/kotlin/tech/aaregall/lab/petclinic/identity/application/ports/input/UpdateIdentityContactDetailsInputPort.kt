@@ -8,4 +8,13 @@ fun interface UpdateIdentityContactDetailsInputPort {
     fun updateIdentityContactDetails(updateIdentityContactDetailsCommand: UpdateIdentityContactDetailsCommand): ContactDetails
 }
 
-data class UpdateIdentityContactDetailsCommand(val identityId: IdentityId, val email: String, val phoneNumber: String)
+data class UpdateIdentityContactDetailsCommand(
+    val identityId: IdentityId,
+    val email: String,
+    val phoneNumber: String,
+    val street: String? = null,
+    val city: String? = null,
+    val state: String? = null,
+    val postalCode: String? = null,
+    val country: String? = null
+)

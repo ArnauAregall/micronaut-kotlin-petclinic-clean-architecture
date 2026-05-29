@@ -1,6 +1,7 @@
 package tech.aaregall.lab.petclinic.identity.infrastructure.adapters.output.persistence
 
 import jakarta.inject.Singleton
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.ContactDetails
 import tech.aaregall.lab.petclinic.identity.domain.model.Identity
 import java.util.UUID
@@ -8,10 +9,23 @@ import java.util.UUID
 @Singleton
 internal class ContactDetailsPersistenceMapper {
 
-    fun mapToDomain(entity: ContactDetailsJpaEntity): ContactDetails =
-        ContactDetails(entity.email, entity.phoneNumber)
+    fun mapToDomain(entity: ContactDetailsJpaEntity): ContactDetails {
+        val address = if (entity.street != null) {
+            Address(entity.street!!, entity.city!!, entity.state!!, entity.postalCode!!, entity.country!!)
+        } else null
+        return ContactDetails(entity.email, entity.phoneNumber, address)
+    }
 
     fun mapToEntity(identity: Identity, contactDetails: ContactDetails): ContactDetailsJpaEntity =
-        ContactDetailsJpaEntity(UUID.fromString(identity.id.toString()), contactDetails.email, contactDetails.phoneNumber)
+        ContactDetailsJpaEntity(
+            identityId = UUID.fromString(identity.id.toString()),
+            email = contactDetails.email,
+            phoneNumber = contactDetails.phoneNumber,
+            street = contactDetails.address?.street,
+            city = contactDetails.address?.city,
+            state = contactDetails.address?.state,
+            postalCode = contactDetails.address?.postalCode,
+            country = contactDetails.address?.country
+        )
 
 }

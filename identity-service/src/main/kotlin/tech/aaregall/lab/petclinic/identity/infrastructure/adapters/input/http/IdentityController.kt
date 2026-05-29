@@ -63,7 +63,12 @@ private open class IdentityController(
             UpdateIdentityContactDetailsCommand(
                 IdentityId.of(id),
                 updateIdentityContactDetailsRequest.email,
-                updateIdentityContactDetailsRequest.phoneNumber
+                updateIdentityContactDetailsRequest.phoneNumber,
+                street = updateIdentityContactDetailsRequest.address?.street,
+                city = updateIdentityContactDetailsRequest.address?.city,
+                state = updateIdentityContactDetailsRequest.address?.state,
+                postalCode = updateIdentityContactDetailsRequest.address?.postalCode,
+                country = updateIdentityContactDetailsRequest.address?.country
             )
         )
     }

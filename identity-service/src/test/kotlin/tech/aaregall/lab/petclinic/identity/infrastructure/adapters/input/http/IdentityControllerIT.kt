@@ -205,6 +205,56 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
         }
 
         @Test
+        fun `Should return OK with address in ContactDetails when Identity has address`() {
+            val identity = createIdentityInputPort.createIdentity(CreateIdentityCommand(firstName = "Foo", lastName = "Bar"))
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identity.id, email = "foo.bar@test.com", phoneNumber = "123 456 789",
+                    street = "123 Main St", city = "Springfield", state = "IL", postalCode = "62701", country = "US"
+                )
+            )
+
+            Given {
+                pathParam("id", identity.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details.address.street", equalTo("123 Main St"),
+                    "contact_details.address.city", equalTo("Springfield"),
+                    "contact_details.address.state", equalTo("IL"),
+                    "contact_details.address.postal_code", equalTo("62701"),
+                    "contact_details.address.country", equalTo("US")
+                )
+            }
+        }
+
+        @Test
+        fun `Should return OK with null address in ContactDetails when Identity has no address`() {
+            val identity = createIdentityInputPort.createIdentity(CreateIdentityCommand(firstName = "Foo", lastName = "Bar"))
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(identityId = identity.id, email = "foo.bar@test.com", phoneNumber = "123 456 789")
+            )
+
+            Given {
+                pathParam("id", identity.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details.email", equalTo("foo.bar@test.com"),
+                    "contact_details.address", nullValue()
+                )
+            }
+        }
+
+        @Test
         fun `Should return OK with null Roles when Identity exists and does not have Roles`() {
             val identity = createIdentityInputPort.createIdentity(CreateIdentityCommand(firstName = "Foo", lastName = "Bar"))
             Given {
@@ -265,7 +315,9 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
     }
 
     @Nested
-    inner class UpdateIdentityContactDetails(private val createIdentityInputPort: CreateIdentityInputPort) {
+    inner class UpdateIdentityContactDetails(
+        private val createIdentityInputPort: CreateIdentityInputPort,
+        private val updateIdentityContactDetailsInputPort: UpdateIdentityContactDetailsInputPort) {
 
         @Test
         fun `Should return Unauthorized when no Authorization header`() {
@@ -403,6 +455,94 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                     {
                         "email": "john.doe@company.test",
                         "phone_number": "+34 111 222 333"
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content when Contact Details are updated with valid address`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "street": "123 Main St",
+                            "city": "Springfield",
+                            "state": "IL",
+                            "postal_code": "62701",
+                            "country": "US"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return Bad Request when address has blank fields`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "street": "",
+                            "city": "",
+                            "state": "",
+                            "postal_code": "",
+                            "country": ""
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.BAD_REQUEST.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content when removing address by sending null`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identityId, email = "john.doe@company.test", phoneNumber = "+34 111 222 333",
+                    street = "123 Main St", city = "Springfield", state = "IL", postalCode = "62701", country = "US"
+                )
+            )
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": null
                     }
                 """.trimIndent())
                 header(getAuthorizationBearer())
