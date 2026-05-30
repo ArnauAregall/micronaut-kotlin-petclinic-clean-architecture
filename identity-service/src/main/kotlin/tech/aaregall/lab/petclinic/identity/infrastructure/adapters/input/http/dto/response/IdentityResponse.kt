@@ -29,5 +29,27 @@ data class ContactDetailsDTO(
     val email: String,
 
     @JsonProperty("phone_number")
-    val phoneNumber: String
+    val phoneNumber: String,
+
+    @JsonProperty("address")
+    val address: AddressDTO? = null
+)
+
+@Serdeable
+data class AddressDTO(
+
+    @JsonProperty("street")
+    val street: String,
+
+    @JsonProperty("city")
+    val city: String,
+
+    @JsonProperty("state")
+    val state: String? = null,
+
+    @JsonProperty("postal_code")
+    val postalCode: String? = null,
+
+    @JsonProperty("country")
+    val country: String
 )

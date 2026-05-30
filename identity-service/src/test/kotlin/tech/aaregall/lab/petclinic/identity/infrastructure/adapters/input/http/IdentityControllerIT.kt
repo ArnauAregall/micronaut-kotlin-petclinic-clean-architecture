@@ -199,7 +199,38 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                     "last_name", equalTo(identity.lastName),
                     "contact_details", notNullValue(),
                     "contact_details.email", equalTo(contactDetails.email),
-                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber)
+                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber),
+                    "contact_details.address", nullValue()
+                )
+            }
+        }
+
+        @Test
+        fun `Should return OK with ContactDetails including address when Identity has address`() {
+            val identity = createIdentityInputPort.createIdentity(CreateIdentityCommand(firstName = "Foo", lastName = "Bar"))
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identity.id, email = "foo.bar@test.com", phoneNumber = "123 456 789",
+                    address = tech.aaregall.lab.petclinic.identity.domain.model.Address(
+                        street = "123 Main St", city = "Barcelona", state = "Catalonia", postalCode = "08001", country = "Spain"
+                    )
+                )
+            )
+
+            Given {
+                pathParam("id", identity.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details.address.street", equalTo("123 Main St"),
+                    "contact_details.address.city", equalTo("Barcelona"),
+                    "contact_details.address.state", equalTo("Catalonia"),
+                    "contact_details.address.postal_code", equalTo("08001"),
+                    "contact_details.address.country", equalTo("Spain")
                 )
             }
         }
@@ -265,7 +296,10 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
     }
 
     @Nested
-    inner class UpdateIdentityContactDetails(private val createIdentityInputPort: CreateIdentityInputPort) {
+    inner class UpdateIdentityContactDetails(
+        private val createIdentityInputPort: CreateIdentityInputPort,
+        private val updateIdentityContactDetailsInputPort: UpdateIdentityContactDetailsInputPort
+    ) {
 
         @Test
         fun `Should return Unauthorized when no Authorization header`() {
@@ -395,6 +429,64 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
         @Test
         fun `Should return No Content when Contact Details are successfully updated`() {
             val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333"
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content when Contact Details are updated with address`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "street": "123 Main St",
+                            "city": "Barcelona",
+                            "state": "Catalonia",
+                            "postal_code": "08001",
+                            "country": "Spain"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content and remove address when updated without address`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identityId, email = "john@test.com", phoneNumber = "123",
+                    address = tech.aaregall.lab.petclinic.identity.domain.model.Address(street = "Old St", city = "London", country = "UK")
+                )
+            )
 
             Given {
                 pathParam("id", identityId.toString())

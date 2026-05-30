@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import tech.aaregall.lab.petclinic.identity.application.ports.output.ContactDetailsOutputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.output.IdentityOutputPort
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.ContactDetails
 import tech.aaregall.lab.petclinic.identity.domain.model.Identity
 import tech.aaregall.lab.petclinic.identity.domain.model.IdentityId
@@ -94,6 +95,69 @@ internal class ContactDetailsPersistenceAdapterIT(
                 assertThat(resultSet.getInt("test_count")).isEqualTo(1)
             }
 
+        }
+
+        @Test
+        fun `When Identity does not have Contact Details it should insert a new record with address`() {
+            val identity = identityOutputPort.createIdentity(Identity(id = IdentityId.create(), firstName = "Jane", lastName = "Doe"))
+            val address = Address(street = "123 Main St", city = "Barcelona", state = "Catalonia", postalCode = "08001", country = "Spain")
+            val contactDetails = ContactDetails(email = "jane.doe@test.com", phoneNumber = "987 654 321", address = address)
+
+            val result = contactDetailsOutputPort.updateIdentityContactDetails(identity, contactDetails)
+
+            assertThat(result)
+                .isNotNull
+                .isEqualTo(contactDetails)
+
+            jdbc.execute { conn ->
+                val resultSet = conn.prepareStatement(
+                    """
+                        select street, city, state, postal_code, country
+                        from contact_details
+                        where identity_id = '${identity.id}'
+                    """.trimIndent()
+                ).executeQuery()
+
+                resultSet.next()
+
+                assertThat(resultSet.getString("street")).isEqualTo("123 Main St")
+                assertThat(resultSet.getString("city")).isEqualTo("Barcelona")
+                assertThat(resultSet.getString("state")).isEqualTo("Catalonia")
+                assertThat(resultSet.getString("postal_code")).isEqualTo("08001")
+                assertThat(resultSet.getString("country")).isEqualTo("Spain")
+            }
+        }
+
+        @Test
+        fun `When Identity has Contact Details with address it should remove address when updated without address`() {
+            val identity = identityOutputPort.createIdentity(Identity(id = IdentityId.create(), firstName = "Alice", lastName = "Smith"))
+
+            jdbc.execute { conn -> conn.prepareCall("""
+                insert into contact_details(identity_id, email, phone_number, street, city, country)
+                values ('${identity.id}', 'alice@test.com', '+34 111 222 333', '10 Downing St', 'London', 'UK')
+            """.trimIndent()).execute() }
+
+            val result = contactDetailsOutputPort.updateIdentityContactDetails(identity,
+                ContactDetails(email = "alice@test.com", phoneNumber = "+34 111 222 333")
+            )
+
+            assertThat(result.address).isNull()
+
+            jdbc.execute { conn ->
+                val resultSet = conn.prepareStatement(
+                    """
+                        select street, city, country
+                        from contact_details
+                        where identity_id = '${identity.id}'
+                    """.trimIndent()
+                ).executeQuery()
+
+                resultSet.next()
+
+                assertThat(resultSet.getString("street")).isNull()
+                assertThat(resultSet.getString("city")).isNull()
+                assertThat(resultSet.getString("country")).isNull()
+            }
         }
 
     }
