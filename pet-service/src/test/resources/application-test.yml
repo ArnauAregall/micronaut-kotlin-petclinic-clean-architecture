@@ -5,4 +5,5 @@ test-resources:
       username: "test"
       password: "test"
     kafka:
-      image-name: "confluentinc/cp-kafka:latest"
+      # Pinned to 7.6.0 — stable CP release compatible with this project as of April 2024
+      image-name: "confluentinc/cp-kafka:7.6.0"
