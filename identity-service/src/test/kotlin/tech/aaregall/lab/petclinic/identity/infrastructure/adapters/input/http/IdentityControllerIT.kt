@@ -24,6 +24,7 @@ import tech.aaregall.lab.petclinic.identity.application.ports.input.CreateIdenti
 import tech.aaregall.lab.petclinic.identity.application.ports.input.CreateRoleCommand
 import tech.aaregall.lab.petclinic.identity.application.ports.input.CreateRoleInputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsCommand
+import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsCommandAddress
 import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsInputPort
 import tech.aaregall.lab.petclinic.testresources.keycloak.KeycloakFixture.Companion.getAuthorizationBearer
 import tech.aaregall.lab.petclinic.testresources.keycloak.KeycloakPropsProvider
@@ -199,7 +200,8 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                     "last_name", equalTo(identity.lastName),
                     "contact_details", notNullValue(),
                     "contact_details.email", equalTo(contactDetails.email),
-                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber)
+                    "contact_details.phone_number", equalTo(contactDetails.phoneNumber),
+                    "contact_details.address", nullValue()
                 )
             }
         }
@@ -265,7 +267,9 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
     }
 
     @Nested
-    inner class UpdateIdentityContactDetails(private val createIdentityInputPort: CreateIdentityInputPort) {
+    inner class UpdateIdentityContactDetails(
+        private val createIdentityInputPort: CreateIdentityInputPort,
+        private val updateIdentityContactDetailsInputPort: UpdateIdentityContactDetailsInputPort) {
 
         @Test
         fun `Should return Unauthorized when no Authorization header`() {
@@ -411,6 +415,133 @@ internal class IdentityControllerIT(private val embeddedServer: EmbeddedServer) 
                 patch("/api/identities/{id}/contact-details")
             } Then {
                 statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return No Content and persist the address when a valid address is provided, and a subsequent GET returns it`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "line": "221B Baker Street",
+                            "city": "London",
+                            "state": "Greater London",
+                            "postal_code": "NW1 6XE",
+                            "country_code": "GB"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+
+            Given {
+                pathParam("id", identityId.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details", notNullValue(),
+                    "contact_details.email", equalTo("john.doe@company.test"),
+                    "contact_details.phone_number", equalTo("+34 111 222 333"),
+                    "contact_details.address", notNullValue(),
+                    "contact_details.address.line", equalTo("221B Baker Street"),
+                    "contact_details.address.city", equalTo("London"),
+                    "contact_details.address.state", equalTo("Greater London"),
+                    "contact_details.address.postal_code", equalTo("NW1 6XE"),
+                    "contact_details.address.country_code", equalTo("GB")
+                )
+            }
+        }
+
+        @Test
+        fun `Should return Bad Request when the address is invalid`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333",
+                        "address": {
+                            "line": "",
+                            "city": "London",
+                            "postal_code": "NW1 6XE",
+                            "country_code": "XXX"
+                        }
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.BAD_REQUEST.code)
+                body("message", equalTo("Bad Request"))
+            }
+        }
+
+        @Test
+        fun `Should return No Content and remove the address when the address is omitted`() {
+            val identityId = createIdentityInputPort.createIdentity(CreateIdentityCommand("John", "Doe")).id
+
+            updateIdentityContactDetailsInputPort.updateIdentityContactDetails(
+                UpdateIdentityContactDetailsCommand(
+                    identityId = identityId, email = "john.doe@company.test", phoneNumber = "+34 111 222 333",
+                    address = UpdateIdentityContactDetailsCommandAddress(
+                        line = "221B Baker Street", city = "London", stateOrRegion = "Greater London",
+                        postalCode = "NW1 6XE", countryCode = "GB"
+                    )
+                )
+            )
+
+            Given {
+                pathParam("id", identityId.toString())
+                contentType(ContentType.JSON)
+                body("""
+                    {
+                        "email": "john.doe@company.test",
+                        "phone_number": "+34 111 222 333"
+                    }
+                """.trimIndent())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                patch("/api/identities/{id}/contact-details")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+
+            Given {
+                pathParam("id", identityId.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                get("/api/identities/{id}")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "contact_details", notNullValue(),
+                    "contact_details.email", equalTo("john.doe@company.test"),
+                    "contact_details.phone_number", equalTo("+34 111 222 333"),
+                    "contact_details.address", nullValue()
+                )
             }
         }
 

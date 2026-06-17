@@ -5,6 +5,7 @@ import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdenti
 import tech.aaregall.lab.petclinic.identity.application.ports.input.UpdateIdentityContactDetailsInputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.output.ContactDetailsOutputPort
 import tech.aaregall.lab.petclinic.identity.application.ports.output.IdentityOutputPort
+import tech.aaregall.lab.petclinic.identity.domain.model.Address
 import tech.aaregall.lab.petclinic.identity.domain.model.ContactDetails
 
 @UseCase
@@ -21,7 +22,16 @@ internal class UpdateIdentityContactDetailsUseCase(
             identity,
             ContactDetails(
                 updateIdentityContactDetailsCommand.email,
-                updateIdentityContactDetailsCommand.phoneNumber
+                updateIdentityContactDetailsCommand.phoneNumber,
+                updateIdentityContactDetailsCommand.address?.let {
+                    Address(
+                        line = it.line,
+                        city = it.city,
+                        stateOrRegion = it.stateOrRegion,
+                        postalCode = it.postalCode,
+                        countryCode = it.countryCode
+                    )
+                }
             )
         )
     }
