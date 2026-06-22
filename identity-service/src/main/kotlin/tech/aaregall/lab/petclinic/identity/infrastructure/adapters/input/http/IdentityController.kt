@@ -63,7 +63,8 @@ private open class IdentityController(
             UpdateIdentityContactDetailsCommand(
                 IdentityId.of(id),
                 updateIdentityContactDetailsRequest.email,
-                updateIdentityContactDetailsRequest.phoneNumber
+                updateIdentityContactDetailsRequest.phoneNumber,
+                identityHttpMapper.mapAddressRequestToCommandAddress(updateIdentityContactDetailsRequest.address)
             )
         )
     }
