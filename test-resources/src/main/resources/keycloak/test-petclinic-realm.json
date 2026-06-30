@@ -87,6 +87,24 @@
         "attributes": {}
       },
       {
+        "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "name": "VET",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7abf51a7-f9c1-4423-92d7-1eb78864e4c2",
+        "attributes": {}
+      },
+      {
+        "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+        "name": "ADMIN",
+        "description": "",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "7abf51a7-f9c1-4423-92d7-1eb78864e4c2",
+        "attributes": {}
+      },
+      {
         "id": "30e09a79-2d4d-4bd2-a18e-975283f221e7",
         "name": "uma_authorization",
         "description": "${role_uma_authorization}",
@@ -499,6 +517,58 @@
       ],
       "notBefore": 0,
       "groups": []
+    },
+    {
+      "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+      "createdTimestamp": 1701607617550,
+      "username": "vet_test_user",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": false,
+      "credentials": [
+        {
+          "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1701607623269,
+          "secretData": "{\"value\":\"Bsu+2Rnp6HfvM26x7HbHmoUFrR68aBPB7QZEIf+uOLY=\",\"salt\":\"LmGkeeMAyUQc2DeCEZ/bqw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\",\"additionalParameters\":{}}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-system_test_realm",
+        "VET"
+      ],
+      "notBefore": 0,
+      "groups": []
+    },
+    {
+      "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      "createdTimestamp": 1701607617550,
+      "username": "admin_test_user",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": false,
+      "credentials": [
+        {
+          "id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+          "type": "password",
+          "userLabel": "My password",
+          "createdDate": 1701607623269,
+          "secretData": "{\"value\":\"Bsu+2Rnp6HfvM26x7HbHmoUFrR68aBPB7QZEIf+uOLY=\",\"salt\":\"LmGkeeMAyUQc2DeCEZ/bqw==\",\"additionalParameters\":{}}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\",\"additionalParameters\":{}}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": [
+        "default-roles-system_test_realm",
+        "ADMIN"
+      ],
+      "notBefore": 0,
+      "groups": []
     }
   ],
   "scopeMappings": [
@@ -511,7 +581,9 @@
     {
       "clientScope": "petclinic-client-scope",
       "roles": [
-        "system_test_role"
+        "system_test_role",
+        "VET",
+        "ADMIN"
       ]
     }
   ],
@@ -1396,6 +1468,22 @@
             "id.token.claim": "true",
             "access.token.claim": "true",
             "introspection.token.claim": "true"
+          }
+        },
+        {
+          "id": "00000000-0000-0000-0000-000000000002",
+          "name": "realm roles to roles claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
           }
         }
       ]
