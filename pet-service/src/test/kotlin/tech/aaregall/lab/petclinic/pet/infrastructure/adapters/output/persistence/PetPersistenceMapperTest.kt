@@ -20,45 +20,49 @@ internal class PetPersistenceMapperTest {
 
         @ParameterizedTest
         @EnumSource(PetType::class)
-        fun `Maps entity to domain without PetOwner`(petType: PetType) {
+        fun `Maps entity to domain without PetOwner and without profilePhotoUrl`(petType: PetType) {
             val entity = PetPersistenceEntity(
                 id = UUID.randomUUID(),
                 type = petType.toString(),
                 name = "Bimo",
                 birthDate = LocalDate.now(),
-                ownerIdentityId = null
+                ownerIdentityId = null,
+                profilePhotoUrl = null
             )
 
             val domain = petPersistenceMapper.mapToDomain(entity)
 
             assertThat(domain)
                 .isNotNull
-                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner)
-                .containsExactly(PetId.of(entity.id), petType, entity.name, entity.birthDate, null)
+                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner, Pet::profilePhotoUrl)
+                .containsExactly(PetId.of(entity.id), petType, entity.name, entity.birthDate, null, null)
         }
 
         @ParameterizedTest
         @EnumSource(PetType::class)
-        fun `Maps entity to domain with PetOwner`(petType: PetType) {
+        fun `Maps entity to domain with PetOwner and with profilePhotoUrl`(petType: PetType) {
+            val id = UUID.randomUUID()
             val entity = PetPersistenceEntity(
-                id = UUID.randomUUID(),
+                id = id,
                 type = petType.toString(),
                 name = "Bimo",
                 birthDate = LocalDate.now(),
-                ownerIdentityId = UUID.randomUUID()
+                ownerIdentityId = UUID.randomUUID(),
+                profilePhotoUrl = "/api/pets/$id/photo"
             )
 
             val domain = petPersistenceMapper.mapToDomain(entity)
 
             assertThat(domain)
                 .isNotNull
-                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner)
+                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner, Pet::profilePhotoUrl)
                 .containsExactly(
                     PetId.of(entity.id),
                     petType,
                     entity.name,
                     entity.birthDate,
-                    PetOwner(entity.ownerIdentityId!!)
+                    PetOwner(entity.ownerIdentityId!!),
+                    entity.profilePhotoUrl
                 )
         }
 
@@ -69,7 +73,7 @@ internal class PetPersistenceMapperTest {
 
         @ParameterizedTest
         @EnumSource(PetType::class)
-        fun `Maps domain without PetOwner to entity`(petType: PetType) {
+        fun `Maps domain without PetOwner and without profilePhotoUrl to entity`(petType: PetType) {
             val domain = Pet(
                 id = PetId.create(),
                 type = petType,
@@ -86,26 +90,29 @@ internal class PetPersistenceMapperTest {
                     PetPersistenceEntity::type,
                     PetPersistenceEntity::name,
                     PetPersistenceEntity::birthDate,
-                    PetPersistenceEntity::ownerIdentityId
+                    PetPersistenceEntity::ownerIdentityId,
+                    PetPersistenceEntity::profilePhotoUrl
                 )
                 .containsExactly(
                     UUID.fromString(domain.id.toString()),
                     domain.type.toString(),
                     domain.name,
                     domain.birthDate,
+                    null,
                     null
                 )
         }
 
         @ParameterizedTest
         @EnumSource(PetType::class)
-        fun `Maps domain with PetOwner to entity`(petType: PetType) {
+        fun `Maps domain with PetOwner and with profilePhotoUrl to entity`(petType: PetType) {
             val domain = Pet(
                 id = PetId.create(),
                 type = petType,
                 name = "Bimo",
                 birthDate = LocalDate.now(),
-                owner = PetOwner(UUID.randomUUID())
+                owner = PetOwner(UUID.randomUUID()),
+                profilePhotoUrl = "/api/pets/${PetId.create()}/photo"
             )
 
             val entity = petPersistenceMapper.mapToEntity(domain)
@@ -117,14 +124,16 @@ internal class PetPersistenceMapperTest {
                     PetPersistenceEntity::type,
                     PetPersistenceEntity::name,
                     PetPersistenceEntity::birthDate,
-                    PetPersistenceEntity::ownerIdentityId
+                    PetPersistenceEntity::ownerIdentityId,
+                    PetPersistenceEntity::profilePhotoUrl
                 )
                 .containsExactly(
                     UUID.fromString(domain.id.toString()),
                     domain.type.toString(),
                     domain.name,
                     domain.birthDate,
-                    domain.owner!!.identityId
+                    domain.owner!!.identityId,
+                    domain.profilePhotoUrl
                 )
         }
 

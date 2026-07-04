@@ -13,6 +13,7 @@ import tech.aaregall.lab.petclinic.common.reactive.UnitReactive
 import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetCommandException
 import tech.aaregall.lab.petclinic.pet.application.ports.output.PetOutputPort
+import tech.aaregall.lab.petclinic.pet.application.ports.output.PetPhotoStorageOutputPort
 import tech.aaregall.lab.petclinic.pet.domain.model.Pet
 import tech.aaregall.lab.petclinic.pet.domain.model.PetId
 import tech.aaregall.lab.petclinic.pet.domain.model.PetType
@@ -23,6 +24,9 @@ internal class DeletePetUseCaseTest {
 
     @MockK
     lateinit var petOutputPort: PetOutputPort
+
+    @MockK
+    lateinit var petPhotoStorageOutputPort: PetPhotoStorageOutputPort
 
     @InjectMockKs
     lateinit var useCase: DeletePetUseCase
@@ -71,6 +75,7 @@ internal class DeletePetUseCaseTest {
 
             every { petOutputPort.loadPetById(pet.id) } answers { UnitReactive(pet) }
             every { petOutputPort.deletePet(pet) } answers { UnitReactive(true) }
+            every { petPhotoStorageOutputPort.remove(pet.id) } answers { UnitReactive(Unit) }
 
             val result = useCase.deletePet(DeletePetCommand(pet.id))
 
@@ -79,6 +84,25 @@ internal class DeletePetUseCaseTest {
 
             verify { petOutputPort.loadPetById(pet.id) }
             verify { petOutputPort.deletePet(pet) }
+            verify { petPhotoStorageOutputPort.remove(pet.id) }
+        }
+
+        @Test
+        fun `It should still succeed when photo removal fails after deleting the Pet`() {
+            val pet = Pet(PetId.create(), PetType.DOG, "Chase", LocalDate.now())
+
+            every { petOutputPort.loadPetById(pet.id) } answers { UnitReactive(pet) }
+            every { petOutputPort.deletePet(pet) } answers { UnitReactive(true) }
+            every { petPhotoStorageOutputPort.remove(pet.id) } answers { UnitReactive.error(RuntimeException("Storage unavailable")) }
+
+            val result = useCase.deletePet(DeletePetCommand(pet.id))
+
+            assertThatCode { result.block()!! }
+                .doesNotThrowAnyException()
+
+            verify { petOutputPort.loadPetById(pet.id) }
+            verify { petOutputPort.deletePet(pet) }
+            verify { petPhotoStorageOutputPort.remove(pet.id) }
         }
 
     }

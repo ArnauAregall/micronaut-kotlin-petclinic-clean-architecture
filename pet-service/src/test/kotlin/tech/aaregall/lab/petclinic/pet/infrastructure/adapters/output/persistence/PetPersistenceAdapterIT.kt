@@ -90,7 +90,7 @@ internal class PetPersistenceAdapterIT(
                 r2dbc.withTransaction { status ->
                     Mono.from(
                         status.connection.createStatement("""
-                            insert into pet (id, type, name, birth_date, owner_identity_id) values 
+                            insert into pet (id, type, name, birth_date, owner_identity_id) values
                             ('$petId', 'CAT', 'Silvester', '2024-02-01', '$ownerIdentityId')
                         """.trimIndent()).execute()
                     )
@@ -102,10 +102,34 @@ internal class PetPersistenceAdapterIT(
             assertThat(result.block()!!)
                 .isNotNull
                 .isInstanceOf(Pet::class.java)
-                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner)
+                .extracting(Pet::id, Pet::type, Pet::name, Pet::birthDate, Pet::owner, Pet::profilePhotoUrl)
                 .containsExactly(
-                    PetId.of(petId), PetType.CAT, "Silvester", LocalDate.of(2024, 2, 1), PetOwner(ownerIdentityId)
+                    PetId.of(petId), PetType.CAT, "Silvester", LocalDate.of(2024, 2, 1), PetOwner(ownerIdentityId), null
                 )
+        }
+
+        @Test
+        fun `Should return a UnitReactive with a Mono containing the Pet with profilePhotoUrl when it is stored`() {
+            val petId = UUID.randomUUID()
+            val photoUrl = "/api/pets/$petId/photo"
+
+            Mono.from(
+                r2dbc.withTransaction { status ->
+                    Mono.from(
+                        status.connection.createStatement("""
+                            insert into pet (id, type, name, birth_date, profile_photo_url) values
+                            ('$petId', 'DOG', 'Snoopy', '2024-02-01', '$photoUrl')
+                        """.trimIndent()).execute()
+                    )
+                }
+            ).block()
+
+            val result = petPersistenceAdapter.loadPetById(PetId.of(petId))
+
+            assertThat(result.block()!!)
+                .isNotNull
+                .extracting(Pet::profilePhotoUrl)
+                .isEqualTo(photoUrl)
         }
 
     }
@@ -235,6 +259,31 @@ internal class PetPersistenceAdapterIT(
             val count: Long? = Mono.from(countQueryPublisher).block()
 
             assertThat(count).isEqualTo(1)
+        }
+
+        @Test
+        fun `It should persist and retrieve profilePhotoUrl when updating a Pet`() {
+            val pet = Pet(PetId.create(), DOG, "Lassie", LocalDate.now())
+
+            Mono.from(
+                r2dbc.withTransaction { status ->
+                    Mono.from(
+                        status.connection.createStatement("""
+                            insert into pet (id, type, name, birth_date) values
+                            ('${pet.id}', '${pet.type.name}', '${pet.name}', '${pet.birthDate}')
+                        """.trimIndent()).execute()
+                    )
+                }
+            ).block()
+
+            pet.profilePhotoUrl = "/api/pets/${pet.id}/photo"
+
+            val result = petPersistenceAdapter.updatePet(pet).block()!!
+
+            assertThat(result.profilePhotoUrl).isEqualTo("/api/pets/${pet.id}/photo")
+
+            val loadedPet = petPersistenceAdapter.loadPetById(pet.id).block()!!
+            assertThat(loadedPet.profilePhotoUrl).isEqualTo("/api/pets/${pet.id}/photo")
         }
 
         @Test

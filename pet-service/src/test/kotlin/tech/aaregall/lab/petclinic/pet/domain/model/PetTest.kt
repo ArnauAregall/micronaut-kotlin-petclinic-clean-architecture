@@ -66,4 +66,21 @@ internal class PetTest {
         assertThat(petWithOwner.owner).isNotNull
     }
 
+    @ParameterizedTest
+    @EnumSource(PetType::class)
+    fun `profilePhotoUrl is null by default`(petType: PetType) {
+        val pet = Pet(id = PetId.create(), type = petType, name = "Foo", birthDate = LocalDate.now())
+
+        assertThat(pet.profilePhotoUrl).isNull()
+    }
+
+    @ParameterizedTest
+    @EnumSource(PetType::class)
+    fun `profilePhotoUrl can be set to a non-null value`(petType: PetType) {
+        val pet = Pet(id = PetId.create(), type = petType, name = "Foo", birthDate = LocalDate.now())
+        pet.profilePhotoUrl = "/api/pets/${pet.id}/photo"
+
+        assertThat(pet.profilePhotoUrl).isEqualTo("/api/pets/${pet.id}/photo")
+    }
+
 }

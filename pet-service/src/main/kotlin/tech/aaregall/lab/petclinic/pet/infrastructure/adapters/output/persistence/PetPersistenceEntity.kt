@@ -14,5 +14,6 @@ internal data class PetPersistenceEntity(
     val type: String,
     val name: String,
     val birthDate: LocalDate,
-    val ownerIdentityId: UUID?
+    val ownerIdentityId: UUID?,
+    val profilePhotoUrl: String?
 )

@@ -20,7 +20,10 @@ data class PetResponse(
     val birthDate: LocalDate,
 
     @JsonProperty("owner")
-    val petOwnerDTO: PetOwnerDTO?
+    val petOwnerDTO: PetOwnerDTO?,
+
+    @JsonProperty("profile_photo_url")
+    val profilePhotoUrl: String
 
 )
 

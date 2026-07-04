@@ -1,6 +1,10 @@
 micronaut:
   application:
     name: pet-service
+  server:
+    multipart:
+      enabled: true
+      max-file-size: 5242880
   http:
     services:
       identity-service:
@@ -55,3 +59,8 @@ app:
     output:
       pet-owner:
         required-identity-role-name: "PET_OWNER"
+
+petclinic:
+  pets:
+    photo:
+      storage-dir: "${java.io.tmpdir}/petclinic/photos"

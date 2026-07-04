@@ -25,7 +25,8 @@ class PetHttpMapper {
             type = pet.type.toString(),
             name = pet.name,
             birthDate = pet.birthDate,
-            petOwnerDTO = pet.owner?.let { PetOwnerDTO(it.identityId.toString(), it.firstName, it.lastName) }
+            petOwnerDTO = pet.owner?.let { PetOwnerDTO(it.identityId.toString(), it.firstName, it.lastName) },
+            profilePhotoUrl = pet.profilePhotoUrl ?: "/api/pets/photos/default"
         )
 
 }

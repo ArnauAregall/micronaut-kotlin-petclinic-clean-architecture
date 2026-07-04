@@ -7,6 +7,7 @@ import io.micronaut.runtime.server.EmbeddedServer
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.extensions.testresources.annotation.TestResourcesProperties
 import io.restassured.http.ContentType.JSON
+import io.restassured.http.ContentType.MULTIPART
 import io.restassured.module.kotlin.extensions.Given
 import io.restassured.module.kotlin.extensions.Then
 import io.restassured.module.kotlin.extensions.When
@@ -233,7 +234,8 @@ internal class PetControllerIT(private val embeddedServer: EmbeddedServer, priva
                     "type", equalTo("CAT"),
                     "name", equalTo("Silvester"),
                     "birth_date", equalTo("2024-01-31"),
-                    "owner", nullValue()
+                    "owner", nullValue(),
+                    "profile_photo_url", equalTo("/api/pets/photos/default")
                 )
             }
         }
@@ -268,7 +270,8 @@ internal class PetControllerIT(private val embeddedServer: EmbeddedServer, priva
                     "owner", notNullValue(),
                     "owner.id", equalTo(ownerIdentityId.toString()),
                     "owner.first_name", equalTo("John"),
-                    "owner.last_name", equalTo("Doe")
+                    "owner.last_name", equalTo("Doe"),
+                    "profile_photo_url", equalTo("/api/pets/photos/default")
                 )
             }
         }
@@ -723,6 +726,156 @@ internal class PetControllerIT(private val embeddedServer: EmbeddedServer, priva
                 )
             }
 
+        }
+
+    }
+
+    @Nested
+    inner class SetPetProfilePhoto(private val createPetInputPort: CreatePetInputPort) {
+
+        @Test
+        fun `Should return Unauthorized when no Authorization header`() {
+            Given {
+                pathParam("id", randomUUID())
+                contentType(MULTIPART)
+                multiPart("photo", "photo.jpg", byteArrayOf(1, 2, 3), "image/jpeg")
+            } When {
+                port(embeddedServer.port)
+                put("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.UNAUTHORIZED.code)
+                body("message", equalTo("Unauthorized"))
+            }
+        }
+
+        @Test
+        fun `Should return 404 Not Found when Pet does not exist`() {
+            Given {
+                pathParam("id", randomUUID())
+                header(getAuthorizationBearer())
+                contentType(MULTIPART)
+                multiPart("photo", "photo.jpg", byteArrayOf(1, 2, 3), "image/jpeg")
+            } When {
+                port(embeddedServer.port)
+                put("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.NOT_FOUND.code)
+            }
+        }
+
+        @Test
+        fun `Should return 200 OK with updated profile_photo_url when Pet exists`() {
+            val pet = createPetInputPort.createPet(
+                CreatePetCommand(
+                    type = PetType.DOG,
+                    name = "Snoopy",
+                    birthDate = LocalDate.now(),
+                    ownerIdentityId = null
+                )
+            ).block()!!
+
+            Given {
+                pathParam("id", pet.id.toString())
+                header(getAuthorizationBearer())
+                contentType(MULTIPART)
+                multiPart("photo", "photo.jpg", byteArrayOf(1, 2, 3), "image/jpeg")
+            } When {
+                port(embeddedServer.port)
+                put("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+                body(
+                    "id", equalTo(pet.id.toString()),
+                    "profile_photo_url", equalTo("/api/pets/${pet.id}/photo")
+                )
+            }
+        }
+
+    }
+
+    @Nested
+    inner class RemovePetProfilePhoto(private val createPetInputPort: CreatePetInputPort) {
+
+        @Test
+        fun `Should return Unauthorized when no Authorization header`() {
+            Given {
+                pathParam("id", randomUUID())
+            } When {
+                port(embeddedServer.port)
+                delete("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.UNAUTHORIZED.code)
+                body("message", equalTo("Unauthorized"))
+            }
+        }
+
+        @Test
+        fun `Should return 404 Not Found when Pet does not exist`() {
+            Given {
+                pathParam("id", randomUUID())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                delete("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.NOT_FOUND.code)
+            }
+        }
+
+        @Test
+        fun `Should return 204 No Content when Pet exists but has no photo set (idempotent)`() {
+            val pet = createPetInputPort.createPet(
+                CreatePetCommand(
+                    type = PetType.CAT,
+                    name = "Garfield",
+                    birthDate = LocalDate.now(),
+                    ownerIdentityId = null
+                )
+            ).block()!!
+
+            Given {
+                pathParam("id", pet.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                delete("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
+        }
+
+        @Test
+        fun `Should return 204 No Content when Pet exists and has a photo set`() {
+            val pet = createPetInputPort.createPet(
+                CreatePetCommand(
+                    type = PetType.RABBIT,
+                    name = "Bugs",
+                    birthDate = LocalDate.now(),
+                    ownerIdentityId = null
+                )
+            ).block()!!
+
+            Given {
+                pathParam("id", pet.id.toString())
+                header(getAuthorizationBearer())
+                contentType(MULTIPART)
+                multiPart("photo", "photo.jpg", byteArrayOf(1, 2, 3), "image/jpeg")
+            } When {
+                port(embeddedServer.port)
+                put("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.OK.code)
+            }
+
+            Given {
+                pathParam("id", pet.id.toString())
+                header(getAuthorizationBearer())
+            } When {
+                port(embeddedServer.port)
+                delete("/api/pets/{id}/photo")
+            } Then {
+                statusCode(HttpStatus.NO_CONTENT.code)
+            }
         }
 
     }

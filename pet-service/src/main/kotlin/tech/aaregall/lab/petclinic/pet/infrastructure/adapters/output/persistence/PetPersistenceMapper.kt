@@ -16,7 +16,8 @@ internal class PetPersistenceMapper {
             type = PetType.valueOf(entity.type),
             name = entity.name,
             birthDate = entity.birthDate,
-            owner = entity.ownerIdentityId?.let { PetOwner(it) }
+            owner = entity.ownerIdentityId?.let { PetOwner(it) },
+            profilePhotoUrl = entity.profilePhotoUrl
         )
 
     fun mapToEntity(pet: Pet): PetPersistenceEntity =
@@ -25,7 +26,8 @@ internal class PetPersistenceMapper {
             type = pet.type.toString(),
             name = pet.name,
             birthDate = pet.birthDate,
-            ownerIdentityId = pet.owner?.identityId
+            ownerIdentityId = pet.owner?.identityId,
+            profilePhotoUrl = pet.profilePhotoUrl
         )
 
 }

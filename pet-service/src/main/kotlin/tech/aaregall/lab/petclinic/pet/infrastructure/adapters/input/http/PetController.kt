@@ -3,14 +3,19 @@ package tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http
 import io.micronaut.data.model.Page
 import io.micronaut.data.model.Pageable
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.MediaType
 import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.annotation.Body
+import io.micronaut.http.annotation.Consumes
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Delete
 import io.micronaut.http.annotation.Get
+import io.micronaut.http.annotation.Part
 import io.micronaut.http.annotation.Patch
 import io.micronaut.http.annotation.PathVariable
 import io.micronaut.http.annotation.Post
+import io.micronaut.http.annotation.Put
+import io.micronaut.http.multipart.CompletedFileUpload
 import jakarta.validation.Valid
 import reactor.core.publisher.Mono
 import tech.aaregall.lab.petclinic.pet.application.ports.input.AdoptPetCommand
@@ -21,8 +26,12 @@ import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetInputPort
 import tech.aaregall.lab.petclinic.pet.application.ports.input.LoadPetCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.LoadPetInputPort
+import tech.aaregall.lab.petclinic.pet.application.ports.input.RemovePetProfilePhotoCommand
+import tech.aaregall.lab.petclinic.pet.application.ports.input.RemovePetProfilePhotoInputPort
 import tech.aaregall.lab.petclinic.pet.application.ports.input.SearchPetsCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.SearchPetsInputPort
+import tech.aaregall.lab.petclinic.pet.application.ports.input.SetPetProfilePhotoCommand
+import tech.aaregall.lab.petclinic.pet.application.ports.input.SetPetProfilePhotoInputPort
 import tech.aaregall.lab.petclinic.pet.domain.model.PetId
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.request.AdoptPetRequest
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.request.CreatePetRequest
@@ -38,6 +47,8 @@ private open class PetController(
     private val searchPetsInputPort: SearchPetsInputPort,
     private val countAllPetsUseCase: CountAllPetsInputPort,
     private val deletePetInputPort: DeletePetInputPort,
+    private val setPetProfilePhotoInputPort: SetPetProfilePhotoInputPort,
+    private val removePetProfilePhotoInputPort: RemovePetProfilePhotoInputPort,
     private val petHttpMapper: PetHttpMapper) {
 
     @Get
@@ -55,6 +66,13 @@ private open class PetController(
             .map { petHttpMapper.mapToResponse(it) }
             .map { HttpResponse.ok(it) }
             .toMono()
+
+    @Get("/photos/default")
+    open fun getDefaultPhoto(): MutableHttpResponse<ByteArray> {
+        val bytes = PetController::class.java.getResourceAsStream("/default-pet-photo.png")?.readBytes()
+            ?: ByteArray(0)
+        return HttpResponse.ok(bytes).contentType(MediaType.IMAGE_PNG_TYPE)
+    }
 
     @Patch("/{id}/adopt")
     open fun adoptPet(@PathVariable id: UUID, @Body @Valid adoptPetRequest: AdoptPetRequest): Mono<MutableHttpResponse<PetResponse>> =
@@ -74,6 +92,26 @@ private open class PetController(
         createPetInputPort.createPet(petHttpMapper.mapCreateRequestToCommand(createPetRequest))
             .map { petHttpMapper.mapToResponse(it) }
             .map { HttpResponse.created(it) }
+            .toMono()
+
+    @Put("/{id}/photo")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    open fun setPetProfilePhoto(@PathVariable id: UUID, @Part photo: CompletedFileUpload): Mono<MutableHttpResponse<PetResponse>> =
+        setPetProfilePhotoInputPort.setPetProfilePhoto(
+            SetPetProfilePhotoCommand(
+                petId = PetId.of(id),
+                photoBytes = photo.bytes,
+                contentType = photo.contentType.map { it.toString() }.orElse(MediaType.APPLICATION_OCTET_STREAM)
+            )
+        )
+            .map { petHttpMapper.mapToResponse(it) }
+            .map { HttpResponse.ok(it) }
+            .toMono()
+
+    @Delete("/{id}/photo")
+    open fun removePetProfilePhoto(@PathVariable id: UUID): Mono<MutableHttpResponse<Any>> =
+        removePetProfilePhotoInputPort.removePetProfilePhoto(RemovePetProfilePhotoCommand(PetId.of(id)))
+            .map { HttpResponse.noContent<Any>() }
             .toMono()
 
 }
