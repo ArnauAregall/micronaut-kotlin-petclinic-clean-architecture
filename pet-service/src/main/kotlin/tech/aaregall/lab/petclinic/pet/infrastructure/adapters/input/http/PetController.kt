@@ -19,6 +19,8 @@ import tech.aaregall.lab.petclinic.pet.application.ports.input.CountAllPetsInput
 import tech.aaregall.lab.petclinic.pet.application.ports.input.CreatePetInputPort
 import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.DeletePetInputPort
+import tech.aaregall.lab.petclinic.pet.application.ports.input.GetPetWeightHistoryCommand
+import tech.aaregall.lab.petclinic.pet.application.ports.input.GetPetWeightHistoryInputPort
 import tech.aaregall.lab.petclinic.pet.application.ports.input.LoadPetCommand
 import tech.aaregall.lab.petclinic.pet.application.ports.input.LoadPetInputPort
 import tech.aaregall.lab.petclinic.pet.application.ports.input.SearchPetsCommand
@@ -26,6 +28,7 @@ import tech.aaregall.lab.petclinic.pet.application.ports.input.SearchPetsInputPo
 import tech.aaregall.lab.petclinic.pet.domain.model.PetId
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.request.AdoptPetRequest
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.request.CreatePetRequest
+import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.response.LatestWeightDTO
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.response.PetResponse
 import tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.mapper.PetHttpMapper
 import java.util.UUID
@@ -38,6 +41,7 @@ private open class PetController(
     private val searchPetsInputPort: SearchPetsInputPort,
     private val countAllPetsUseCase: CountAllPetsInputPort,
     private val deletePetInputPort: DeletePetInputPort,
+    private val getPetWeightHistoryInputPort: GetPetWeightHistoryInputPort,
     private val petHttpMapper: PetHttpMapper) {
 
     @Get
@@ -50,11 +54,23 @@ private open class PetController(
             .map { tuple -> Page.of(tuple.t1, pageable, tuple.t2.toLong()) }
 
     @Get("/{id}")
-    open fun loadPet(@PathVariable id: UUID): Mono<MutableHttpResponse<PetResponse>> =
-        loadPetUseCase.loadPet(LoadPetCommand(PetId.of(id)))
-            .map { petHttpMapper.mapToResponse(it) }
-            .map { HttpResponse.ok(it) }
+    open fun loadPet(@PathVariable id: UUID): Mono<MutableHttpResponse<PetResponse>> {
+        val petId = PetId.of(id)
+        return loadPetUseCase.loadPet(LoadPetCommand(petId))
             .toMono()
+            .flatMap { pet ->
+                getPetWeightHistoryInputPort.getPetWeightHistory(GetPetWeightHistoryCommand(petId))
+                    .toFlux()
+                    .collectList()
+                    .map { measurements ->
+                        val latestWeight = measurements.lastOrNull()?.let {
+                            LatestWeightDTO(weightInKg = it.weightInKg, measuredOn = it.measuredOn)
+                        }
+                        petHttpMapper.mapToResponse(pet).copy(latestWeight = latestWeight)
+                    }
+            }
+            .map { HttpResponse.ok(it) }
+    }
 
     @Patch("/{id}/adopt")
     open fun adoptPet(@PathVariable id: UUID, @Body @Valid adoptPetRequest: AdoptPetRequest): Mono<MutableHttpResponse<PetResponse>> =

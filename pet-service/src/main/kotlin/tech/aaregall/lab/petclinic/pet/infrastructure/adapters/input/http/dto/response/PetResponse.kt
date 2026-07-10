@@ -2,6 +2,7 @@ package tech.aaregall.lab.petclinic.pet.infrastructure.adapters.input.http.dto.r
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.micronaut.serde.annotation.Serdeable
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Serdeable
@@ -20,7 +21,10 @@ data class PetResponse(
     val birthDate: LocalDate,
 
     @JsonProperty("owner")
-    val petOwnerDTO: PetOwnerDTO?
+    val petOwnerDTO: PetOwnerDTO?,
+
+    @JsonProperty("latest_weight")
+    val latestWeight: LatestWeightDTO? = null
 
 )
 
@@ -35,5 +39,16 @@ data class PetOwnerDTO(
 
     @JsonProperty("last_name")
     val lastName: String? = null
+
+)
+
+@Serdeable
+data class LatestWeightDTO(
+
+    @JsonProperty("weight_kg")
+    val weightInKg: BigDecimal,
+
+    @JsonProperty("measured_on")
+    val measuredOn: LocalDate
 
 )
