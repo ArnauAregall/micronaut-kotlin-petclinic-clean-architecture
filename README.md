@@ -1,3 +1,5 @@
+
+
 # micronaut-kotlin-petclinic-clean-architecture
 
 [![Build Gradle project](https://github.com/ArnauAregall/micronaut-kotlin-petclinic-clean-architecture/actions/workflows/build-gradle-project.yml/badge.svg)](https://github.com/ArnauAregall/micronaut-kotlin-petclinic-clean-architecture/actions/workflows/build-gradle-project.yml)
@@ -66,7 +68,7 @@ docker compose --profile petclinic up
 **1. Start infrastructure dependencies containers**
 
 ```shell
-docker compose up
+docker compose up -d
 ```
 
 **2. identity-service**
